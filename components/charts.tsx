@@ -18,5 +18,5 @@ export const SalesChart = dynamic(() => import("./SalesChart").then((m) => m.Sal
 
 export const MixChart = dynamic(() => import("./MixChart").then((m) => m.MixChart), {
   ssr: false,
-  loading: placeholder("h-80"),
+  loading: placeholder("h-36"),
 });

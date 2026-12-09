@@ -563,6 +563,10 @@ model TradeOrder {
   @@unique([buyerOrgId, inquiryNo])
   @@index([sellerOrgId, status, createdAt])
   @@index([buyerOrgId, status, createdAt])
+  @@index([sellerOrgId, invoicedAt])
+  @@index([buyerOrgId, invoicedAt])
+  @@index([sellerOrgId, quotedAt])
+  @@index([buyerOrgId, quotedAt])
   @@index([sellerOrgId, dueOn])
   @@index([buyerOrgId, dueOn])
 }
@@ -613,4 +617,5 @@ model TradePayment {
   createdAt  DateTime   @default(now())
 
   @@index([orderId])
+  @@index([paidOn])
 }

@@ -180,3 +180,63 @@ export async function readItemsWorkbook(data: ArrayBuffer): Promise<string[][]> 
   }
   return table;
 }
+
+/**
+ * A trade report as an Excel workbook: a "Summary" sheet (totals, quotes, top customers or
+ * suppliers, top items) and an "Orders" sheet (every invoiced order in the period). Money cells
+ * are numbers with a Kwacha format, so they add up in Excel.
+ */
+export async function buildTradeReportWorkbook(data: import("./trade-report-export").ReportExport): Promise<Buffer> {
+  const { summaryLines } = await import("./trade-report-export");
+  const { format } = await import("date-fns");
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = "Parallax";
+  workbook.created = data.generated;
+  const MONEY = '"K "#,##0.00';
+  const styleHeader = (row: ExcelJS.Row) => {
+    row.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: PARCHMENT } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: PINE } };
+    });
+  };
+  const titleRows = (sheet: ExcelJS.Worksheet) => {
+    sheet.addRow([`${data.title}: ${data.orgName}`]).font = { bold: true, size: 14, color: { argb: PINE } };
+    sheet.addRow([`${data.periodLabel}, from ${format(data.since, "dd MMM yyyy")}. Generated ${format(data.generated, "dd MMM yyyy HH:mm")}.`]);
+    sheet.addRow([]);
+  };
+
+  const summary = workbook.addWorksheet("Summary");
+  summary.columns = [{ width: 38 }, { width: 14 }, { width: 16 }, { width: 16 }, { width: 16 }];
+  titleRows(summary);
+  for (const line of summaryLines(data)) {
+    const row = summary.addRow([line.label, line.value]);
+    row.getCell(1).font = { bold: true };
+    if (line.money) row.getCell(2).numFmt = MONEY;
+  }
+  summary.addRow([]);
+  styleHeader(summary.addRow([data.side === "seller" ? "Top customers" : "Top suppliers", "Orders", "Invoiced", "Paid", "Balance"]));
+  for (const p of data.summary.parties) {
+    const row = summary.addRow([p.name, p.orders, p.invoiced, p.paid, p.balance]);
+    [3, 4, 5].forEach((c) => (row.getCell(c).numFmt = MONEY));
+  }
+  summary.addRow([]);
+  styleHeader(summary.addRow([data.side === "seller" ? "Top items sold" : "Top items bought", "Quantity", "Value (before tax)"]));
+  for (const item of data.summary.items) {
+    const row = summary.addRow([item.unit ? `${item.name} (${item.unit})` : item.name, item.quantity, item.value]);
+    row.getCell(3).numFmt = MONEY;
+  }
+
+  const orders = workbook.addWorksheet("Orders", { views: [{ state: "frozen", ySplit: 4 }] });
+  orders.columns = [14, 13, 32, 12, 16, 18, 26, 13, 14, 14, 14].map((width) => ({ width }));
+  titleRows(orders);
+  styleHeader(orders.addRow(data.orderHeader));
+  for (const o of data.orders) {
+    const row = orders.addRow([o.invoiceNo, o.invoicedOn, o.party, o.order, o.po, o.status, o.terms, o.dueOn, o.total, o.paid, o.balance]);
+    [9, 10, 11].forEach((c) => (row.getCell(c).numFmt = MONEY));
+  }
+  const total = orders.addRow(["", "", "", "", "", "", "", "Total", data.totals.total, data.totals.paid, data.totals.balance]);
+  total.font = { bold: true };
+  [9, 10, 11].forEach((c) => (total.getCell(c).numFmt = MONEY));
+
+  return Buffer.from(await workbook.xlsx.writeBuffer());
+}

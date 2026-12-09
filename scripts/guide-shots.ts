@@ -50,10 +50,20 @@ class Cdp {
     });
     return new Cdp(ws);
   }
+  /** A DevTools call. Gives up after 30 s, so a stuck page stops the run with a message instead of hanging. */
   send<T = any>(method: string, params: object = {}): Promise<T> {
     const id = ++this.id;
     this.ws.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error(`Chrome did not answer ${method} within 30 s`));
+      }, 30_000);
+      this.pending.set(id, {
+        resolve: (value) => (clearTimeout(timer), resolve(value)),
+        reject: (error) => (clearTimeout(timer), reject(error)),
+      });
+    });
   }
   once(method: string, timeoutMs = 15_000) {
     return new Promise<void>((resolve) => {
@@ -230,7 +240,8 @@ async function main() {
     // Retail counter
     await capture({ file: "pos", who: centralMail, path: "/pos" });
     await capture({ file: "prescriptions", who: centralMail, path: "/prescriptions" });
-    await capture({ file: "reports", who: centralMail, path: "/reports" });
+    await capture({ file: "reports-counter", who: centralMail, path: "/reports/counter" });
+    await capture({ file: "reports-trade", who: kilmersMail, path: "/reports/selling?period=365" });
 
     // Billing
     const lastReceipt = await db.subscriptionPayment.findFirstOrThrow({ where: { orgId: kilmers.id }, orderBy: { paidOn: "desc" } });

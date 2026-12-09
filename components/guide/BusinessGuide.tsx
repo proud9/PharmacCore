@@ -66,6 +66,7 @@ export function BusinessGuide({ kind }: { kind: OrgKind }) {
     offline({ sells, buys }),
     documents({ sells, buys }),
     payments({ sells, buys }),
+    reports({ sells, buys }),
     notifications(),
     paying ? subscription() : free(),
     privacy({ sells, stock, counter }),
@@ -121,8 +122,14 @@ function overview(kind: OrgKind, f: { sells: boolean; buys: boolean; stock: bool
     menu.push({ name: "Counter sales", text: "Receipts from the counter, to look up or reprint." });
     menu.push({ name: "Patients", text: "Patient names, contacts and allergies." });
     menu.push({ name: "Prescriptions", text: "Record a prescription and dispense it." });
-    menu.push({ name: "Reports", text: "Counter sales, margin and stock value for the last 30 days." });
   }
+  menu.push({
+    name: "Reports",
+    text:
+      (f.sells && f.buys ? "Selling and Buying reports: what you sold and bought" : f.sells ? "What you sold to other businesses" : "What you bought from your suppliers") +
+      ", what is owed now and how quotes went, to download as CSV, PDF or Excel" +
+      (f.counter ? ". A third tab, Sales counter, covers counter sales, margin and stock value." : "."),
+  });
   menu.push({ name: "Activity log", text: "Every change made in your account: who, what and when." });
   if (kind !== "CLIENT") menu.push({ name: "Billing", text: "Your Parallax subscription: when it is due, your fee, how to pay, and every receipt." });
   menu.push({ name: "Business details", text: "Your name, address, licence, TPIN, logo, bank details" + (f.sells ? " and default payment terms." : ".") });
@@ -523,12 +530,16 @@ function counterSection(): GuideSection {
           ]}
         />
         <Shot src="prescriptions" path="/prescriptions" caption="Prescriptions: search by patient, doctor or number, and dispense when ready." />
-        <h3>Reports</h3>
+        <h3>Counter report</h3>
         <p>
-          <strong>Reports</strong> covers the last 30 days at the counter: revenue, estimated cost, gross margin, stock value, top sellers and how
-          customers paid.
+          <strong>Reports → Sales counter</strong> covers the last 30 days at the counter: revenue, estimated cost, gross margin, stock value, top sellers and
+          how customers paid. The <strong>Selling</strong> and <strong>Buying</strong> tabs beside it cover your trade with other businesses (see{" "}
+          <a href="#reports" className="text-pine-700 underline underline-offset-2">
+            reports
+          </a>
+          ).
         </p>
-        <Shot src="reports" path="/reports" caption="Reports: counter sales for the last 30 days." />
+        <Shot src="reports-counter" path="/reports/counter" caption="Reports, Sales counter tab: counter sales for the last 30 days." />
       </>
     ),
   };
@@ -589,6 +600,55 @@ function documents(f: { sells: boolean; buys: boolean }): GuideSection {
         <Shot src="document-invoice" path="/documents/…/invoice" caption="An invoice as it prints: your logo and details, the customer, the lines, and your bank details for payment." />
         {f.sells ? <p>You can type your own invoice or delivery note number when you issue it; otherwise Parallax numbers it for you.</p> : null}
         {f.buys && !f.sells ? <p>Your purchase order can carry your own number if your accounts office uses one.</p> : null}
+      </>
+    ),
+  };
+}
+
+function reports(f: { sells: boolean; buys: boolean }): GuideSection {
+  const both = f.sells && f.buys;
+  return {
+    id: "reports",
+    title: "Reports",
+    lead: "How your trade with other businesses went over the last 30 days, 90 days or 12 months.",
+    body: (
+      <>
+        <p>
+          Open <strong>Reports</strong> and choose the period at the top.{" "}
+          {both
+            ? "There is one page for Selling and one for Buying: switch with the tabs under the title. Each has the same parts:"
+            : f.sells
+              ? "It opens on your Selling report, which shows:"
+              : "It opens on your Buying report, which shows:"}
+        </p>
+        <ul>
+          <li>
+            <strong>Totals:</strong> {f.sells ? "sales invoiced and payments received" : "purchases invoiced and payments made"} in the period, plus what is{" "}
+            {f.sells && !f.buys ? "owed to you" : !f.sells ? "you owe" : "owed either way"} right now and how much of it is overdue.
+          </li>
+          <li>
+            <strong>{f.sells && !f.buys ? "Top customers" : !f.sells ? "Top suppliers" : "Top customers and suppliers"}:</strong> orders, amount invoiced, paid
+            and the balance for each, largest first.
+          </li>
+          <li>
+            <strong>Quotes:</strong> how many {f.sells ? "you sent" : "you received"}, how many were accepted, how many were declined, cancelled or expired,
+            and how many are still waiting{f.sells ? ", with your win rate" : ""}.
+          </li>
+          <li>
+            <strong>Top items</strong> by value, before tax.
+          </li>
+        </ul>
+        <p>
+          <strong>Download report</strong> on {both ? "either page" : "the page"} offers three formats: <strong>CSV</strong> (every invoiced order in the
+          period, one row each, with invoice and order numbers, status, terms, due date, total, paid and balance), <strong>PDF</strong> (the whole report on
+          your letterhead, like your invoices: the print window opens, choose &quot;Save as PDF&quot;) and <strong>Excel</strong> (a Summary sheet and an
+          Orders sheet, with amounts that add up).
+        </p>
+        <Shot src="reports-trade" path={f.sells ? "/reports/selling" : "/reports/buying"} caption="A report page: totals for the period, what is owed now, top customers, quotes and top items, with the period and Download report at the top." />
+        <Note title="What counts">
+          Invoiced orders that weren&apos;t cancelled or declined, at the invoiced total including tax. Orders with customers and suppliers on your private
+          list count too. Only your side is ever shown: another business&apos;s prices to anyone else never appear.
+        </Note>
       </>
     ),
   };

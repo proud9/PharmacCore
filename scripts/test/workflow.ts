@@ -254,6 +254,33 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   await act(whole, expired.data.id, { action: "QUOTE", lines: [{ id: eLine, unitPrice: 50 }], taxRate: 0, validUntil: iso(-2) });
   check("an expired quote can't be accepted", !(await act(shop, expired.data.id, { action: "ACCEPT" })).ok);
 
+  section("Trade report");
+  check("Reports opens on Selling for a wholesaler", (await whole.page("/reports")).path === "/reports/selling");
+  const sold = await whole.page("/reports/selling?period=30");
+  const wSales = await db.tradeOrder.aggregate({ where: { sellerOrgId: W, invoicedAt: { not: null }, status: { notIn: ["CANCELLED", "DECLINED"] } }, _sum: { quotedAmount: true } });
+  const shown = (amount: number) => amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  check("wholesaler's report shows its sales invoiced", sold.status === 200 && sold.html.includes(shown(wSales._sum.quotedAmount ?? 0)), String(wSales._sum.quotedAmount));
+  check("…lists its customers", sold.html.includes("Banda Pharmacy") && sold.html.includes("Hope Clinic"));
+  check("…but not its suppliers (those are under Buying)", !sold.html.includes("Copper Pharma Ltd"));
+  check("its Buying report shows what it bought from the manufacturer", (await whole.page("/reports/buying?period=30")).html.includes("Copper Pharma Ltd"));
+  const csv = await whole.req("GET", "/api/reports/trade?side=seller&period=30");
+  check("sales CSV downloads", csv.status === 200 && csv.headers.get("content-type")?.includes("text/csv") && csv.text.includes("Invoice no.") && csv.text.includes("Banda Pharmacy"));
+  const bought = await whole.req("GET", "/api/reports/trade?side=buyer&period=30");
+  check("purchases CSV lists the manufacturer, not the customers", bought.text.includes("Copper Pharma Ltd") && !bought.text.includes("Banda Pharmacy"));
+  const xlsx = await whole.req("GET", "/api/reports/trade?side=seller&period=30&format=xlsx");
+  check("sales report downloads as Excel", xlsx.status === 200 && (xlsx.headers.get("content-type") ?? "").includes("spreadsheetml") && (xlsx.headers.get("content-disposition") ?? "").includes(".xlsx"));
+  const pdf = await whole.page("/documents/reports/selling?period=30&print=1");
+  check("the PDF version opens as a printable document with the business's letterhead", pdf.status === 200 && pdf.html.includes("SALES REPORT") && pdf.html.includes("Kilmers Wholesale") && pdf.html.includes("Banda Pharmacy"));
+  check("a client can't open a sales report document", (await clinic.page("/documents/reports/selling")).path === "/dashboard");
+  check("a manufacturer can't download a purchases report", (await maker.req("GET", "/api/reports/trade?side=buyer")).status === 403);
+  const clinicReport = await clinic.page("/reports");
+  check("a client's Reports opens on Buying, with only its own suppliers", clinicReport.path === "/reports/buying" && clinicReport.html.includes("Kilmers Wholesale") && !clinicReport.html.includes("Copper Pharma Ltd"));
+  check("a client has no Selling report", (await clinic.page("/reports/selling")).path === "/dashboard");
+  const shopBuying = await shop.page("/reports/buying?period=365");
+  check("the retailer's Buying report shows its own supplier only", shopBuying.html.includes("Kilmers Wholesale") && !shopBuying.html.includes("Copper Pharma Ltd"));
+  check("its Selling report counts only invoiced orders (the dispatch to the clinic isn't invoiced yet)", !(await shop.page("/reports/selling?period=365")).html.includes("Hope Clinic"));
+  check("…and it has Selling, Buying and Sales counter tabs", ["/reports/selling", "/reports/buying", "/reports/counter"].every((href) => shopBuying.html.includes(`href="${href}"`)) && (await shop.page("/reports/counter")).status === 200);
+
   section("Customers and suppliers off Parallax");
   const contact = await whole.json("POST", "/api/contacts", { role: "CUSTOMER", kind: "CLIENT", name: "Kasama Mission Hospital", town: "Kasama", phone: "0212 000 111" });
   check("wholesaler adds a private customer", contact.status === 201);

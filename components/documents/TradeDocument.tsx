@@ -78,7 +78,7 @@ function when(value: Date | null | undefined) {
   return value ? format(value, "dd MMM yyyy") : "";
 }
 
-function Row({ label, value }: { label: string; value?: string | null }) {
+export function Row({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="grid grid-cols-[128px_1fr] items-end gap-2 text-[11px]">
       <span className="font-semibold uppercase tracking-[0.08em] text-foil">{label}</span>
@@ -87,7 +87,7 @@ function Row({ label, value }: { label: string; value?: string | null }) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="overflow-hidden rounded-md border border-rule">
       <h2 className="bg-pine-800 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-white">{title}</h2>

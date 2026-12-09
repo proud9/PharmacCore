@@ -13,7 +13,8 @@ Read [DESIGN.md](DESIGN.md) before touching any UI.
 1. **Five account types** (`lib/capabilities.ts`): the Parallax team (`ADMIN`, platform only) and four business kinds, `MANUFACTURER`, `WHOLESALER`, `RETAILER`, `CLIENT`. One login per business.
 2. **Trade between businesses**: directory and connections, item lists without prices, the unified order flow, printable documents, private contact lists for businesses not on Parallax, payments recorded by the seller.
 3. **Inventory** (wholesalers, retailers): items, batches, expiry, delivery queue, stock take, delete queue. **Item list only** for manufacturers.
-4. **Retail counter** (retailers only): sales counter, patients, prescriptions, counter sales, reports.
+4. **Retail counter** (retailers only): sales counter, patients, prescriptions, counter sales, counter report.
+   **Trade reports** (`/reports/selling`, `/reports/buying`, one page per side, tabs between them): invoiced, paid, owed, quotes, top items, CSV.
 5. **Parallax team area** (`/admin`): businesses, logins (create, reset, switch off), billing (who is due or overdue, mark as paid with numbered receipts, fees, suspend), announcements, demo requests, team activity. It never sees business data.
 6. **Billing for paying businesses** (`/billing`): subscription status, due date, fee, how to pay, payment history and receipts. Online card / mobile-money payment is planned (docs/payment-integration.md), not built.
 7. **In-app notifications** (order events, connection requests, team announcements).
@@ -88,7 +89,9 @@ app/
     payments/             Owed to you / you owe (invoices with a balance)
     items/                Item list without stock (manufacturers)
     inventory/, inventory/[id], inventory/deleted/, stock-take/, stock-take/[id]   (wholesalers, retailers)
-    pos/, sales/, patients/, prescriptions/, reports/   (retailers)
+    reports/              Opens the first report the type has: reports/selling (cap sell), reports/buying (cap buy),
+                          reports/counter (retailers). Selling/Buying: components/reports/TradeReport (period, CSV); ReportTabs
+    pos/, sales/, patients/, prescriptions/   (retailers)
     audit/, settings/ (business details, bank, logo, terms), notifications/
     guide/                How Parallax works for this account type (components/guide/BusinessGuide)
     billing/              Subscription status, fee, how to pay, payment history + receipts (paying kinds, cap "billing")
@@ -96,6 +99,7 @@ app/
   documents/[id]/[kind]   inquiry | quotation | purchase-order | invoice | delivery-note (both parties only)
   documents/sales/[id]    Counter receipt
   documents/subscription/[id]  Subscription receipt (the business that paid, or the team)
+  documents/reports/[side]     Selling/buying report as a printed document (Download report → PDF; ?print=1 opens print)
   api/
     auth/login (rate-limited), logout, signout (GET), register (PUBLIC sign-up)
     account/password
@@ -106,7 +110,7 @@ app/
     trade/catalog (GET ?seller=): connected seller's items, CATALOG_SELECT only
     items, items/[id] (details or {offered})
     inventory/*, stock/receive, stock-take, stock-take/[id]/report, sales, patients, prescriptions(+dispense)
-    lookup (GET), search (GET), notifications/read
+    lookup (GET), search (GET), notifications/read, reports/trade (GET ?side=&period=&format=csv|xlsx)
     admin/businesses (+[id], [id]/status), admin/billing/[orgId] (fee), admin/billing/[orgId]/payments (mark as paid), admin/users/[id], admin/announcements
     demo-requests (PUBLIC), demo-requests/[id]/contacted (team)
 components/
@@ -127,6 +131,8 @@ lib/
   db.ts                   base (raw app client), db (platform tables), adminDb() (team role), withCrypto()
   crypto.ts               ENCRYPTED_FIELDS, seal/open, applied by withCrypto
   trade.ts                Statuses, side labels, tones, PAYMENT_TERMS, CATALOG_SELECT, balanceOf, plainStatus (client-safe)
+  trade-report.ts         sideReport(t, side, since): totals, parties, quotes, top items (aggregate/groupBy/SQL in t.tx)
+  trade-report-export.ts  reportExport(): one shape for CSV, Excel (xlsx.ts buildTradeReportWorkbook) and the PDF page
   trade-server.ts         loadOrder(t, id) → {order, side}, actsAs(), viewFor(), addEvent(), dueDate(), linesTotal()
   subscription.ts         subscriptionState(), TRIAL_DAYS 30, GRACE_DAYS 14, READ_ONLY_MESSAGE
   billing.ts              BILLING_METHODS, labels, team filters, ONLINE_PAYMENTS_ENABLED (client-safe)
@@ -193,4 +199,4 @@ public/guide/             Guide screenshots (made by scripts/guide-shots.ts; do 
 
 ## Known issues
 
-Open work and limitations are listed in [docs/backlog.md](docs/backlog.md) (trade report, per-business encryption keys, setup steps after sign-up, online payments, in-memory rate limit, clean-ups on page load). Update it when you finish or find something.
+Open work and limitations are listed in [docs/backlog.md](docs/backlog.md) (per-business encryption keys, setup steps after sign-up, online payments, in-memory rate limit, clean-ups on page load). Update it when you finish or find something.
