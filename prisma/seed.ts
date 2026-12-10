@@ -7,11 +7,9 @@ import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { addDays, addMonths, subDays } from "date-fns";
 import { loadEnv } from "../scripts/db";
-import { withCrypto } from "../lib/db";
 
 loadEnv();
-const raw = new PrismaClient({ datasourceUrl: process.env.DIRECT_URL });
-const db = withCrypto(raw);
+const db = new PrismaClient({ datasourceUrl: process.env.DIRECT_URL });
 
 export const DEMO_PASSWORD = "Parallax2026!";
 
@@ -24,11 +22,11 @@ function no(prefix: string) {
 }
 
 async function main() {
-  const tables = await raw.$queryRawUnsafe<{ tablename: string }[]>(
+  const tables = await db.$queryRawUnsafe<{ tablename: string }[]>(
     `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT LIKE '_prisma%'`,
   );
   if (tables.length) {
-    await raw.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
+    await db.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t.tablename}"`).join(", ")} CASCADE`);
   }
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
 
@@ -59,6 +57,7 @@ async function main() {
         defaultPaymentTerms: input.terms ?? "ON_DELIVERY",
         licenceNo: input.kind === "CLIENT" ? null : `ZAMRA-${input.kind.slice(0, 2)}-${4000 + counter}`,
         tpin: `100${2000000 + counter}`,
+        setupDoneAt: new Date(),
         ...(input.bank === false
           ? {}
           : {
@@ -423,4 +422,4 @@ main()
     console.error(error);
     process.exit(1);
   })
-  .finally(() => raw.$disconnect());
+  .finally(() => db.$disconnect());

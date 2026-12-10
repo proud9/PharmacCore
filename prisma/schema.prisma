@@ -34,9 +34,11 @@ model Organization {
   /// ACTIVE | SUSPENDED | DELETED
   status              String    @default("ACTIVE")
   deletedAt           DateTime?
+  /// When the welcome steps after sign-up were finished or skipped; until then sign-in opens /welcome.
+  setupDoneAt         DateTime?
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
-  // Encrypted at rest (lib/crypto.ts)
+  // Sensitive: only this business reads them (the team role has no SELECT on these columns; prisma/rls.sql)
   licenceNo           String?
   tpin                String?
   bankName            String?
@@ -320,7 +322,7 @@ model Patient {
   firstName     String
   lastName      String
   gender        String?
-  // Encrypted at rest
+  // Sensitive: only this business reads them (row-level security)
   dateOfBirth   String?
   phone         String?
   email         String?
@@ -438,7 +440,7 @@ model Contact {
   address     String?
   town        String?
   linkedOrgId String?
-  // Encrypted at rest
+  // Sensitive: only this business reads them (row-level security)
   phone       String?
   email       String?
   tpin        String?
@@ -542,7 +544,7 @@ model TradeOrder {
   vehicleDriver    String?
   dispatchFrom     String?
   deliveryNotes    String?
-  // Private to each side (encrypted)
+  // Private to each side (viewFor() never sends the other side's)
   sellerNotes      String?
   buyerNotes       String?
 

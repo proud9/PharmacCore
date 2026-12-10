@@ -69,3 +69,9 @@ export function homePath(role: string) {
   if (role === "ADMIN") return "/admin";
   return "/dashboard";
 }
+
+/** Where a sign-in lands: the welcome steps until a business has finished or skipped them, else home. */
+export function startPath(role: string, org: { setupDoneAt: Date | null } | null | undefined) {
+  if (role !== "ADMIN" && org && !org.setupDoneAt) return "/welcome";
+  return homePath(role);
+}

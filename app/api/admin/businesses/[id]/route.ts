@@ -35,6 +35,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       website: data.website || null,
       ...(data.listed === undefined ? {} : { listed: data.listed }),
     },
+    select: { id: true },
   });
   await platformAudit({ userId: auth.user.id, action: "BUSINESS_EDITED", orgId: id, details: data.name });
   return NextResponse.json({ ok: true });

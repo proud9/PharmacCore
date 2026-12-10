@@ -1,3 +1,3 @@
-/** Shown wherever bank details are entered (wholesale set-up and Pharmacy details). Client-safe. */
+/** Shown where bank details are entered (Business details). Client-safe. */
 export const BANK_DETAILS_NOTE =
-  "Your bank details are stored securely and only your administrators can see or change them. They are printed on your quotations and invoices purely so customers know where to pay you. Parallax never takes money out of your account: an account number only lets people pay in.";
+  "Only your business can see or change your bank details: other businesses see them only on invoices you send them, and the Parallax team can't read them at all. Parallax never takes money out of your account: an account number only lets people pay in.";

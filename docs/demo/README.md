@@ -5,7 +5,7 @@ business account in front of the audience, connect to each other and trade along
 chain. The server computer plays the Parallax team.
 
 Every step below is checked by `npm run demo:rehearse`, which plays this exact script over the
-server's network address (78 steps). Run it before the day.
+server's network address (82 steps). Run it before the day.
 
 ```
         Zambezi Pharmaceuticals  (manufacturer, Device 1)
@@ -44,7 +44,7 @@ here, so the rehearsal keeps matching.
 
 1. Postgres is running: `brew services start postgresql@17`.
 2. Rehearse: `npm run demo:rehearse`. It builds the demo version, plays every step below over this
-   computer's network address on port 3400 and must end with **All 78 steps passed**. It uses its
+   computer's network address on port 3400 and must end with **All 82 steps passed**. It uses its
    own database, so nothing is left behind.
 3. Make the wholesaler's stock sheet: `npm run demo:files`. Copy
    `docs/demo/wholesaler-opening-stock.xlsx` to **Device 2** (USB stick, AirDrop or email). The
@@ -88,11 +88,16 @@ Devices 1–4, at the same time:
 1. Open the address → **Create an account**.
 2. **Account type**: Manufacturer / Wholesaler / Retailer / Client (from the table), then business
    name, town, phone, your name, email and password → **Create account**.
-3. Each lands on **Home**, which shows only what that type needs. The manufacturer has no
-   Inventory, the client has no Orders, and only the pharmacy has a Sales counter. Point at the menus side by side.
-
-Device 2 (wholesaler) only: **Business details** → fill in bank name **Zanaco**, account number
-**0123456789** → **Save details**. Bank details print on its invoices and are stored encrypted.
+3. Each lands on the **Welcome** steps:
+   - **Business details**: check what's filled in → **Save and continue**.
+   - **Logo**: **Skip this step** (or upload one if you brought it).
+   - **Bank and payment terms** (sellers only). Device 2 (wholesaler) fills in bank **Zanaco**, account
+     number **0123456789** → **Save and continue**. Bank details print on its invoices and are stored
+     encrypted. Devices 1 and 3 can skip it.
+   - **Get started**: leave **Show … in Find businesses** ticked (the clinic may untick it) →
+     **Finish and go to Home**.
+4. **Home** shows only what that type needs. The manufacturer has no Inventory, the client has no
+   Orders, and only the pharmacy has a Sales counter. Point at the menus side by side.
 
 *Point out:* one login per business; manufacturers, wholesalers and pharmacies start a 30-day
 trial; the clinic is free.
@@ -214,14 +219,14 @@ enforces this, not just the screens.
 ## Cue cards
 
 **Device 1, manufacturer**
-1. Create an account (Manufacturer, Zambezi Pharmaceuticals, maker@demo.local).
+1. Create an account (Manufacturer, Zambezi Pharmaceuticals, maker@demo.local). Welcome steps: save details, skip logo and bank, Finish.
 2. Customers → Accept the wholesaler.
 3. Items → Add item ×3 (Amoxicillin 92, Metformin 48, Ceftriaxone 140).
 4. Orders → Send quotation (92 / 48) → Dispatch → Issue invoice → Record payment 12,080.
 5. (Act 9) Get suspended, then reactivated.
 
 **Device 2, wholesaler**
-1. Create an account (Wholesaler, Lusaka Medical Wholesale, wholesale@demo.local). Business details → bank.
+1. Create an account (Wholesaler, Lusaka Medical Wholesale, wholesale@demo.local). Welcome steps: save details, skip logo, bank Zanaco 0123456789, Finish.
 2. Find businesses → Ask to connect to Zambezi Pharmaceuticals.
 3. Customers → Accept the pharmacy (Pay before delivery), Accept the clinic (credit, 30 days).
 4. Inventory → Upload sheet (wholesaler-opening-stock.xlsx).
@@ -233,7 +238,7 @@ enforces this, not just the screens.
 8. (Act 9) Bell: Payment received; Billing → receipt.
 
 **Device 3, pharmacy**
-1. Create an account (Retailer, Kabulonga Pharmacy, pharmacy@demo.local).
+1. Create an account (Retailer, Kabulonga Pharmacy, pharmacy@demo.local). Welcome steps: save details, skip logo and bank, Finish.
 2. Find businesses → Ask to connect to Lusaka Medical Wholesale.
 3. Customers → Accept the clinic.
 4. Suppliers → Lusaka Medical Wholesale → inquiry (Paracetamol 50, Amoxicillin 20) → Accept (PO
@@ -242,7 +247,7 @@ enforces this, not just the screens.
 6. Patients → new patient → Sales counter → Complete sale → Prescriptions → Dispense → Reports.
 
 **Device 4, clinic**
-1. Create an account (Client, Chongwe Rural Health Centre, clinic@demo.local).
+1. Create an account (Client, Chongwe Rural Health Centre, clinic@demo.local). Welcome steps: save details, skip logo, Finish.
 2. Find businesses → Ask to connect to the wholesaler and the pharmacy.
 3. Suppliers → wholesaler: ORS 30 → Send inquiry. Suppliers → pharmacy: Paracetamol 10 → Send inquiry.
 4. Purchases → Accept both quotes → Confirm received on both → Payments → open and print the delivery note.

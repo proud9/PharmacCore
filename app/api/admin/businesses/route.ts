@@ -54,6 +54,7 @@ export async function POST(request: Request) {
           email: data.email,
           listed: data.kind !== "CLIENT",
         },
+        select: { id: true, name: true, kind: true },
       });
       if (pays(data.kind)) {
         const end = addDays(new Date(), TRIAL_DAYS);

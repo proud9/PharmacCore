@@ -227,6 +227,13 @@ function gettingStarted(f: { sells: boolean; stock: boolean; listOnly: boolean; 
     lead: "A few minutes of setup makes every document you issue complete.",
     body: (
       <>
+        <p>
+          Right after you sign up, Parallax opens a short <strong>Welcome</strong> page that walks you through the first of these steps: your details,
+          your logo{f.sells ? ", your bank details and payment terms" : ""}, and whether to be listed. Each step saves as you go, and{" "}
+          <strong>Skip this step</strong> or <strong>Skip set-up for now</strong> lets you come back later: everything is also in Business details,
+          {f.sells ? " and Home reminds you about a missing logo or bank details." : " and you can reopen the Welcome page from the address /welcome."}
+        </p>
+        <Shot src="welcome" path="/welcome" caption="Welcome: a few short steps after sign-up. Skip any of them; it all stays in Business details." />
         <Steps items={steps} />
         <Shot src="settings" path="/settings" caption="Business details: what you enter here prints on your documents. Bank details are kept encrypted." />
         {f.sells ? (

@@ -5,7 +5,7 @@ import { addDays } from "date-fns";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { PASSWORD_MIN, startSession } from "@/lib/auth";
-import { ORG_KINDS, homePath } from "@/lib/capabilities";
+import { ORG_KINDS } from "@/lib/capabilities";
 import { TRIAL_DAYS, pays } from "@/lib/subscription";
 
 /** PUBLIC: a business signs up. Creates the business, its one login and (if it pays) a trial. */
@@ -66,5 +66,6 @@ export async function POST(request: Request) {
   }
 
   await startSession(user);
-  return NextResponse.json({ ok: true, home: homePath(user.role) }, { status: 201 });
+  // A new business always starts with the welcome steps.
+  return NextResponse.json({ ok: true, home: "/welcome" }, { status: 201 });
 }

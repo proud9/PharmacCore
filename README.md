@@ -13,8 +13,7 @@ No business can see another's prices, stock or documents. A buyer sees a supplie
 
 1. Copy `.env.example` to `.env` and fill it in:
    - the three database URLs;
-   - `AUTH_SECRET`, a long random string;
-   - `DATA_KEY`, the field encryption key. Back it up: encrypted fields can't be read without it.
+   - `AUTH_SECRET`, a long random string.
 2. Install and create the database:
 
    ```bash
@@ -71,7 +70,10 @@ Customers or suppliers who aren't on Parallax go on your private list (**Custome
 - **Sessions** carry the business. Every page and API route checks it, and another business's records answer "not found".
 - **Tenant data layer** (`lib/tenant.ts`): every query on business-owned tables is filtered to the signed-in business.
 - **Row-level security** in Postgres (`prisma/rls.sql`) applies the same rule inside the database. The app connects as a role that cannot bypass it. The Parallax team's screens use a separate role with no access to business tables at all.
-- **Field encryption** (AES-256-GCM, `lib/crypto.ts`): bank details, TPIN, licence numbers, private contact details, private order notes and patient details are encrypted in the database.
+- **Column-level limits** for the team: its database role can't read any business's bank details, TPIN or licence number.
+- **No field encryption** for now: sensitive fields are protected by the rules above, not encrypted one by one (planned again later; see [docs/backlog.md](docs/backlog.md)). On a real server, keep the database on an encrypted disk and encrypt its backups, since patient and bank details are stored as plain text.
+
+A database set up before 9 Dec 2026 still holds encrypted values: run `npx tsx scripts/decrypt-fields.ts` once (add `--demo` for the demo database, `--dry-run` to count first), with the old `DATA_KEY` in `.env`.
 
 ## Demo logins
 

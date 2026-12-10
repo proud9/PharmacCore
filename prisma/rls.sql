@@ -8,7 +8,11 @@
 GRANT USAGE ON SCHEMA public TO parallax_app, parallax_admin;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO parallax_app;
 REVOKE ALL ON ALL TABLES IN SCHEMA public FROM parallax_admin;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "Organization", "User", "Subscription", "SubscriptionPayment", "Announcement", "AnnouncementRead", "PlatformAudit", "DemoRequest" TO parallax_admin;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "User", "Subscription", "SubscriptionPayment", "Announcement", "AnnouncementRead", "PlatformAudit", "DemoRequest" TO parallax_admin;
+-- The team manages business accounts but may not read their licence, TPIN or bank details: column-level
+-- SELECT leaves those out (it can still write them, e.g. to blank them when a deleted business is erased).
+GRANT SELECT ("id", "kind", "name", "town", "address", "phone", "email", "website", "logoPath", "listed", "defaultPaymentTerms", "creditDays", "currency", "status", "deletedAt", "createdAt", "updatedAt") ON "Organization" TO parallax_admin;
+GRANT INSERT, UPDATE, DELETE ON "Organization" TO parallax_admin;
 
 -- Tables owned by one business.
 ALTER TABLE "Category" ENABLE ROW LEVEL SECURITY;

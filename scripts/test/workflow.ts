@@ -12,7 +12,7 @@ type Json = Record<string, any>;
 async function signUp(base: string, kind: string, businessName: string, email: string, name: string) {
   const client = new Client(base, email.split("@")[0]);
   const { status, data } = await client.json("POST", "/api/auth/register", { kind, businessName, town: "Lusaka", phone: "0977000000", name, email, password: PASSWORD });
-  check(`${kind.toLowerCase()} signs up`, status === 201, `${status} ${JSON.stringify(data)}`);
+  check(`${kind.toLowerCase()} signs up and is sent to the welcome steps`, status === 201 && data.home === "/welcome", `${status} ${JSON.stringify(data)}`);
   return client;
 }
 
@@ -32,6 +32,18 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   const short = await new Client(base, "short").json("POST", "/api/auth/register", { kind: "CLIENT", businessName: "Short", name: "Short", email: "short@x.test", password: "short" });
   check("short passwords are refused", short.status === 400);
 
+  section("Welcome steps");
+  const wWelcome = await whole.page("/welcome");
+  check("the wholesaler's welcome has details, logo, bank and get-started steps", wWelcome.status === 200 && ["Business details", "Logo", "Bank and payment terms", "Get started"].every((s) => wWelcome.html.includes(s)));
+  const cWelcome = await clinic.page("/welcome");
+  check("a client's welcome has no bank step (it doesn't sell)", cWelcome.status === 200 && !cWelcome.html.includes("Bank and payment terms"));
+  check("until set-up is done, signing in opens the welcome steps", (await new Client(base, "again").login("maker@copper.test", PASSWORD)).data.home === "/welcome");
+  check("finishing set-up is recorded", (await maker.json("POST", "/api/company/setup", { outcome: "FINISHED" })).status === 200);
+  check("…and sign-in goes to Home after that", (await new Client(base, "again2").login("maker@copper.test", PASSWORD)).data.home === "/dashboard");
+  check("skipping set-up is recorded too", (await clinic.json("POST", "/api/company/setup", { outcome: "SKIPPED" })).status === 200);
+  check("…and it's in the activity log", (await db.auditLog.count({ where: { action: { in: ["SETUP_FINISHED", "SETUP_SKIPPED"] } } })) === 2);
+  check("set-up must say finished or skipped", (await whole.json("POST", "/api/company/setup", { outcome: "MAYBE" })).status === 400);
+
   const orgs = await db.organization.findMany({ include: { subscription: true } });
   const org = (name: string) => orgs.find((o) => o.name === name)!;
   check("paying businesses start on a trial", ["Copper Pharma Ltd", "Kilmers Wholesale", "Banda Pharmacy"].every((n) => org(n).subscription?.trialEndsAt));
@@ -44,12 +56,12 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   check("a manufacturer can't open the sales counter", (await maker.page("/pos")).path === "/dashboard");
   check("a wholesaler has no sales counter", (await whole.page("/pos")).path === "/dashboard");
 
-  section("Business details are encrypted at rest");
+  section("Business details stay with the business");
   const saved = await whole.json("POST", "/api/company", { name: "Kilmers Wholesale", tpin: "1002003004", bankName: "Zanaco", accountName: "Kilmers", accountNumber: "0011223344", listed: true });
   check("wholesaler saves bank details", saved.status === 200, JSON.stringify(saved.data));
   const rawBank = await db.$queryRawUnsafe<{ accountNumber: string; tpin: string }[]>(`SELECT "accountNumber", tpin FROM "Organization" WHERE name = 'Kilmers Wholesale'`);
-  check("account number is stored encrypted", rawBank[0].accountNumber.startsWith("enc:1:"), rawBank[0].accountNumber);
-  check("TPIN is stored encrypted", rawBank[0].tpin.startsWith("enc:1:"));
+  check("bank details are stored as entered (protected by access control)", rawBank[0].accountNumber === "0011223344" && rawBank[0].tpin === "1002003004", rawBank[0].accountNumber);
+  check("another business's Find businesses page doesn't show them", !(await shop.page("/directory")).html.includes("0011223344"));
   const settings = await whole.page("/settings");
   check("the business still reads its own bank details", settings.html.includes("0011223344"));
 
@@ -69,6 +81,8 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   const mansa = new Client(base, "mansa");
   const mansaLogin = await mansa.login("stores@mansa.test", made.data.temporaryPassword);
   check("new owner signs in with the temporary password", mansaLogin.status === 200 && mansaLogin.data.home === "/account/password");
+  const mansaPassword = await mansa.json("POST", "/api/account/password", { current: made.data.temporaryPassword, password: PASSWORD });
+  check("a team-created business goes to the welcome steps after choosing its password", mansaPassword.status === 200 && mansaPassword.data.home === "/welcome", JSON.stringify(mansaPassword.data));
   const mansaUser = await db.user.findUniqueOrThrow({ where: { email: "stores@mansa.test" } });
   const reset = await team.json("POST", `/api/admin/users/${mansaUser.id}`, { action: "RESET_PASSWORD" });
   check("team resets a password", reset.status === 200 && !!reset.data.temporaryPassword);
@@ -284,8 +298,7 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   section("Customers and suppliers off Parallax");
   const contact = await whole.json("POST", "/api/contacts", { role: "CUSTOMER", kind: "CLIENT", name: "Kasama Mission Hospital", town: "Kasama", phone: "0212 000 111" });
   check("wholesaler adds a private customer", contact.status === 201);
-  const rawContact = await db.$queryRawUnsafe<{ phone: string }[]>(`SELECT phone FROM "Contact" LIMIT 1`);
-  check("contact details are stored encrypted", rawContact[0].phone.startsWith("enc:1:"));
+  check("the private customer is invisible to other businesses", !(await shop.page("/customers")).html.includes("Kasama Mission Hospital") && !JSON.stringify((await shop.json("GET", "/api/search?q=Kasama")).data).includes("Kasama"));
   const ownPcm = await db.product.findFirstOrThrow({ where: { orgId: W, sku: "K-PCM" } });
   const off = await whole.json("POST", "/api/trade/orders", { side: "seller", contactId: contact.data.id, lines: [{ productId: ownPcm.id, quantity: 10 }] });
   check("wholesaler starts a quotation for them", off.status === 201, JSON.stringify(off.data));
@@ -306,8 +319,8 @@ export async function workflowSuite(base: string, db: PrismaClient, env: NodeJS.
   section("Retail counter");
   const patient = await shop.json("POST", "/api/patients", { firstName: "Thandiwe", lastName: "Mbewe", phone: "0977123456", dateOfBirth: "1990-02-03" });
   check("retailer adds a patient", patient.status === 200);
-  const rawPatient = await db.$queryRawUnsafe<{ phone: string }[]>(`SELECT phone FROM "Patient" LIMIT 1`);
-  check("patient phone is stored encrypted", rawPatient[0].phone.startsWith("enc:1:"));
+  check("another business can't look up the pharmacy's patients", (await whole.json("GET", "/api/lookup?kind=patients&q=Thandiwe")).status === 403);
+  check("…nor can the clinic, though it buys from the pharmacy", (await clinic.json("GET", "/api/lookup?kind=patients&q=Thandiwe")).status === 403);
   const bPcm = await db.product.findFirstOrThrow({ where: { orgId: R, sku: "B-PCM" } });
   const sale = await shop.json("POST", "/api/sales", { items: [{ productId: bPcm.id, quantity: 2 }], payment: "CASH" });
   check("retailer sells at the counter", sale.status === 200, JSON.stringify(sale.data));

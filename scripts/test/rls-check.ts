@@ -98,9 +98,21 @@ async function main() {
   check("A business can't change its own payments", fakePayment === "denied", fakePayment);
   check("The team can read every payment", (await adminDb().subscriptionPayment.count()) >= 8);
 
-  // Encryption round trip
+  // Sensitive business details are protected by access control, not field encryption: the team
+  // role can read business details (it manages accounts) but no business's trade data.
   const org = await db.organization.findUniqueOrThrow({ where: { id: kilmers.id } });
-  check("Bank number decrypts for the app", !!org.accountNumber && !org.accountNumber.startsWith("enc:"));
+  check("Bank details read back as entered", !!org.accountNumber && !org.accountNumber.startsWith("enc:"));
+  const adminBank = await adminDb()
+    .$queryRawUnsafe(`SELECT "accountNumber" FROM "Organization" LIMIT 1`)
+    .then(() => "read")
+    .catch((e: Error) => (e.message.includes("permission denied") ? "denied" : e.message));
+  check("Admin role is refused on bank details", adminBank === "denied", adminBank);
+  const adminTpin = await adminDb()
+    .$queryRawUnsafe(`SELECT "tpin", "licenceNo" FROM "Organization" LIMIT 1`)
+    .then(() => "read")
+    .catch((e: Error) => (e.message.includes("permission denied") ? "denied" : e.message));
+  check("Admin role is refused on TPIN and licence", adminTpin === "denied", adminTpin);
+  check("Admin role can still read business names and towns", (await adminDb().organization.count({ where: { town: { not: null } } })) > 0);
 
   let failed = 0;
   for (const [name, ok, detail] of results) {

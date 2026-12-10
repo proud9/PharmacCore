@@ -249,6 +249,7 @@ async function main() {
     await capture({ file: "document-receipt", who: kilmersMail, path: `/documents/subscription/${lastReceipt.id}` });
 
     // Settings and notifications
+    await capture({ file: "welcome", who: kilmersMail, path: "/welcome" });
     await capture({ file: "settings", who: kilmersMail, path: "/settings" });
     await capture({ file: "notifications", who: kilmersMail, path: "/notifications" });
 

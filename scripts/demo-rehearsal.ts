@@ -100,7 +100,7 @@ async function main() {
     for (const [key, who] of [["maker", CAST.manufacturer], ["whole", CAST.wholesaler], ["shop", CAST.retailer], ["clinic", CAST.client]] as const) {
       const r = await people[key].json("POST", "/api/auth/register", { ...who, password: DEMO_PASSWORD });
       step(`${who.device}: ${who.businessName} signs up as ${who.kind.toLowerCase()}`, r.status === 201 || r.status === 200, JSON.stringify(r.data));
-      step(`…and lands on Home`, (await people[key].page("/dashboard")).status === 200);
+      step(`…and is taken to the Welcome steps`, r.data.home === "/welcome" && (await people[key].page("/welcome")).status === 200, JSON.stringify(r.data));
     }
     const orgs = await db.organization.findMany();
     const id = (name: string) => orgs.find((o) => o.name === name)!.id;
@@ -108,7 +108,11 @@ async function main() {
     const W = id(CAST.wholesaler.businessName);
     const R = id(CAST.retailer.businessName);
     const C = id(CAST.client.businessName);
-    step("wholesaler adds bank details (they print on invoices)", (await people.whole.json("POST", "/api/company", { name: CAST.wholesaler.businessName, town: "Lusaka", bankName: "Zanaco", accountName: CAST.wholesaler.businessName, accountNumber: "0123456789", listed: true })).status === 200);
+    step("wholesaler adds bank details on the Welcome steps (they print on invoices)", (await people.whole.json("POST", "/api/company", { name: CAST.wholesaler.businessName, bankName: "Zanaco", accountName: CAST.wholesaler.businessName, accountNumber: "0123456789" })).status === 200);
+    for (const key of ["maker", "whole", "shop", "clinic"] as const) {
+      const finished = await people[key].json("POST", "/api/company/setup", { outcome: "FINISHED" });
+      step(`${key === "maker" ? CAST.manufacturer.device : key === "whole" ? CAST.wholesaler.device : key === "shop" ? CAST.retailer.device : CAST.client.device}: Finish and go to Home`, finished.status === 200 && (await people[key].page("/dashboard")).status === 200);
+    }
 
     act("Act 2: the team sees them arrive and says hello");
     const businesses = await people.team.page("/admin/businesses");

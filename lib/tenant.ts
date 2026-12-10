@@ -2,7 +2,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { base, withCrypto } from "./db";
+import { base } from "./db";
 import { requireUser, type CurrentUser } from "./auth";
 import { can, homePath, type Capability } from "./capabilities";
 import { READ_ONLY_MESSAGE, subscriptionState } from "./subscription";
@@ -66,9 +66,9 @@ function setOrg(client: { $executeRaw: PrismaClient["$executeRaw"] }, orgId: str
   return client.$executeRaw`SELECT set_config('app.org_id', ${orgId}, true)`;
 }
 
-/** Owned-model scoping + encryption, without the per-query transaction (used inside `tx`). */
+/** Owned-model scoping, without the per-query transaction (used inside `tx`). */
 function scopedClient(orgId: string) {
-  return withCrypto(base).$extends({
+  return base.$extends({
     name: "tenant-scope",
     query: {
       $allModels: {
@@ -81,7 +81,7 @@ function scopedClient(orgId: string) {
 }
 
 /** Wraps each top-level query in a transaction that sets app.org_id for row-level security. */
-function rlsClient<C extends ReturnType<typeof scopedClient> | ReturnType<typeof withCrypto>>(client: C, orgId: string) {
+function rlsClient<C extends ReturnType<typeof scopedClient> | typeof base>(client: C, orgId: string) {
   return client.$extends(
     Prisma.defineExtension((inner) =>
       inner.$extends({
@@ -119,7 +119,7 @@ export function forOrg(orgId: string) {
  * (the "catalog" policy) and trade tables. Select names only (lib/trade.ts CATALOG_SELECT).
  */
 export function partyDb(orgId: string) {
-  return rlsClient(withCrypto(base), orgId) as unknown as TenantDb;
+  return rlsClient(base, orgId) as unknown as TenantDb;
 }
 
 /** Same model API as the base client; the extensions don't change types. */

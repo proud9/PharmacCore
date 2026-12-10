@@ -22,6 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     admin.organization.update({
       where: { id },
       data: { status, deletedAt: status === "DELETED" ? new Date() : null, ...(status === "DELETED" ? { listed: false } : {}) },
+      select: { id: true },
     }),
     admin.user.updateMany({ where: { orgId: id }, data: { sessionVersion: { increment: 1 } } }),
   ]);

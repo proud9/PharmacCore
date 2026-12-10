@@ -11,14 +11,14 @@ import { Client, ROOT, check, runScript, section, signedIn } from "./harness";
 
 const PASSWORD = "Parallax2026!";
 
-const PAGES = ["/dashboard", "/orders", "/purchases", "/payments", "/customers", "/suppliers", "/directory", "/items", "/inventory", "/stock-take", "/pos", "/sales", "/patients", "/prescriptions", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling", "/reports/buying", "/reports/counter"];
+const PAGES = ["/dashboard", "/orders", "/purchases", "/payments", "/customers", "/suppliers", "/directory", "/items", "/inventory", "/stock-take", "/pos", "/sales", "/patients", "/prescriptions", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling", "/reports/buying", "/reports/counter", "/welcome"];
 
 /** Pages each type opens; every other page sends it to /dashboard. */
 const ALLOWED: Record<string, string[]> = {
-  MANUFACTURER: ["/dashboard", "/orders", "/payments", "/customers", "/directory", "/items", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling"],
-  WHOLESALER: ["/dashboard", "/orders", "/purchases", "/payments", "/customers", "/suppliers", "/directory", "/items", "/inventory", "/stock-take", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling", "/reports/buying"],
+  MANUFACTURER: ["/dashboard", "/orders", "/payments", "/customers", "/directory", "/items", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling", "/welcome"],
+  WHOLESALER: ["/dashboard", "/orders", "/purchases", "/payments", "/customers", "/suppliers", "/directory", "/items", "/inventory", "/stock-take", "/audit", "/settings", "/notifications", "/guide", "/billing", "/reports/selling", "/reports/buying", "/welcome"],
   RETAILER: PAGES,
-  CLIENT: ["/dashboard", "/purchases", "/payments", "/suppliers", "/directory", "/audit", "/settings", "/notifications", "/guide", "/reports/buying"],
+  CLIENT: ["/dashboard", "/purchases", "/payments", "/suppliers", "/directory", "/audit", "/settings", "/notifications", "/guide", "/reports/buying", "/welcome"],
 };
 
 const TENANT_MODELS = ["subscriptionPayment", "category", "product", "batch", "stockIntake", "stockTake", "stockTakeItem", "patient", "prescription", "prescriptionItem", "sale", "saleItem", "auditLog", "contact", "notification", "productLink", "tradeLink", "tradeOrder", "tradeOrderItem", "tradeOrderEvent", "tradePayment"];
@@ -39,6 +39,7 @@ export async function accessSuite(base: string, db: PrismaClient, env: NodeJS.Pr
   const uth = await login("uth@parallax.local");
   const team = await login("team@parallax.local");
 
+  const KIND_LOGIN: Record<string, string> = { MANUFACTURER: "zpi", WHOLESALER: "kilmers", RETAILER: "central", CLIENT: "uth" };
   section("Pages by account type");
   for (const [client, kind] of [[zpi, "MANUFACTURER"], [kilmers, "WHOLESALER"], [central, "RETAILER"], [uth, "CLIENT"]] as const) {
     for (const url of PAGES) {
@@ -48,6 +49,7 @@ export async function accessSuite(base: string, db: PrismaClient, env: NodeJS.Pr
       check(`${kind.toLowerCase()} ${allowed ? "opens" : "is sent away from"} ${url}`, ok, `${page.status} ${page.path}`);
     }
     check(`${kind.toLowerCase()} can't open the team area`, (await client.page("/admin")).path === "/dashboard");
+    check(`${kind.toLowerCase()} (already set up) signs in straight to Home`, (await new Client(base, "home").login(`${KIND_LOGIN[kind]}@parallax.local`, PASSWORD)).data.home === "/dashboard");
     const guide = (await client.page("/guide")).html;
     const sellsHere = kind !== "CLIENT";
     check(
@@ -162,7 +164,7 @@ export async function accessSuite(base: string, db: PrismaClient, env: NodeJS.Pr
       .map((part) => part.trim().split(/\s+as\s+/).pop()!)
       .filter((name) => ["db", "base", "platform"].includes(name) || /^[a-z]+$/i.test(name));
     for (const name of names) {
-      if (["adminDb", "withCrypto", "Db"].includes(name)) continue;
+      if (["adminDb", "Db"].includes(name)) continue;
       const hit = new RegExp(`(?<![.\\w])${name}\\.(${TENANT_MODELS.join("|")})\\b`).exec(text);
       if (hit && !file.endsWith(path.join("lib", "tenant.ts"))) offenders.push(`${path.relative(ROOT, file)}: ${hit[0]}`);
     }

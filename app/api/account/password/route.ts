@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { PASSWORD_MIN, requireUser, startSession } from "@/lib/auth";
-import { homePath } from "@/lib/capabilities";
+import { startPath } from "@/lib/capabilities";
 import { getTenant } from "@/lib/tenant";
 import { audit, platformAudit } from "@/lib/audit";
 
@@ -33,5 +33,5 @@ export async function POST(request: Request) {
   const t = await getTenant().catch(() => null);
   if (t) await audit(t, { action: "PASSWORD_CHANGED", entity: "User", entityId: user.id });
   else await platformAudit({ userId: user.id, action: "PASSWORD_CHANGED" });
-  return NextResponse.json({ ok: true, home: homePath(user.role) });
+  return NextResponse.json({ ok: true, home: startPath(user.role, user.org) });
 }

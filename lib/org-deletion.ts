@@ -52,6 +52,7 @@ export async function purgeDeletedOrgs(now = new Date()) {
         bankBranch: null,
         swiftCode: null,
       },
+      select: { id: true },
     });
   }
   return due.length;

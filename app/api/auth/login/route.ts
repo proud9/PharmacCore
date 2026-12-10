@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { startSession } from "@/lib/auth";
-import { homePath } from "@/lib/capabilities";
+import { startPath } from "@/lib/capabilities";
 import { forOrg } from "@/lib/tenant";
 import { platformAudit } from "@/lib/audit";
 import { clientIp, tooMany } from "@/lib/rate-limit";
@@ -46,6 +46,6 @@ export async function POST(request: Request) {
     await platformAudit({ userId: user.id, action: "LOGIN" });
   }
 
-  const home = user.mustChangePassword ? "/account/password" : homePath(user.role);
+  const home = user.mustChangePassword ? "/account/password" : startPath(user.role, user.org);
   return NextResponse.json({ ok: true, role: user.role, home });
 }
