@@ -1,6 +1,6 @@
 # Backlog
 
-Open work left after the multi-business rebuild, guides and billing (26 Nov 2026). The trade report was done on 3 Dec 2026; field encryption was removed on 9 Dec 2026 and is planned for after the move to a server; the welcome steps after sign-up were done on 10 Dec 2026. Each item is
+Open work left after the multi-business rebuild, guides and billing (26 Nov 2026). The trade report was done on 3 Dec 2026; field encryption was removed on 9 Dec 2026 and is planned for after the move to a server; the welcome steps after sign-up and the shared sign-in limit were done on 10 Dec 2026. Each item is
 self-contained enough to start in a fresh session: read CLAUDE.md and DESIGN.md first. Nothing here
 is a known bug; the test suite (`npm test -- --build`) is green.
 
@@ -46,8 +46,10 @@ Planned in `docs/payment-integration.md`; needs a provider chosen and the user's
 
 ## Known limitations
 
-- **Sign-in rate limit is in memory** (`lib/rate-limit.ts`): per server process. With more than one
-  server, move it to Postgres (a small table with expiry) or a shared store.
+- **Sign-in limit trusts `X-Forwarded-For`** (`clientIp()` in `lib/rate-limit.ts`). The counts are in
+  the database (`LoginAttempt`, shared by every server), but the per-address count reads the address from
+  that header. When moving to the server, make sure the proxy sets it and drops any value the visitor sent;
+  otherwise only the per-email limit holds.
 - **Clean-ups run on page load**, not on a schedule:
   - `purgeDeletedOrgs()` runs when the team opens Businesses.
   - `purgeExpiredDeletions(t)` runs when a business opens Inventory.

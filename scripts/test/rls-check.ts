@@ -78,6 +78,11 @@ async function main() {
     .catch((e: Error) => (e.message.includes("permission denied") ? "denied" : e.message));
   check("Admin role is refused on orders", adminOrders === "denied", adminOrders);
   check("Admin role can list businesses", (await adminDb().organization.count()) === 8);
+  const adminAttempts = await adminDb()
+    .loginAttempt.count()
+    .then(() => "read")
+    .catch((e: Error) => (e.message.includes("permission denied") ? "denied" : e.message));
+  check("Admin role is refused on sign-in attempts", adminAttempts === "denied", adminAttempts);
 
   // Subscription payments: a business reads only its own receipts and can never write one.
   const kPayments = await k.db.subscriptionPayment.count();

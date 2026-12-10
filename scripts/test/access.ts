@@ -170,4 +170,26 @@ export async function accessSuite(base: string, db: PrismaClient, env: NodeJS.Pr
     }
   }
   check("no page, route or helper reads tenant tables without the business set", offenders.length === 0, offenders.join("; "));
+
+  // Last on purpose: it blocks the Kabwe login for the rest of the window.
+  section("Sign-in limit (kept in the database, shared by every server)");
+  const attempt = (email: string, password: string, ip: string) =>
+    fetch(`${base}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forwarded-for": ip },
+      body: JSON.stringify({ email, password }),
+    }).then((response) => response.status);
+  const wrong: number[] = [];
+  for (let i = 0; i < 8; i++) wrong.push(await attempt("kabwe@parallax.local", "not-the-password", "10.9.0.1"));
+  check("8 wrong passwords for one email are refused as wrong", wrong.every((status) => status === 401), wrong.join(","));
+  check("the 9th try is blocked, even with the right password", (await attempt("kabwe@parallax.local", PASSWORD, "10.9.0.2")) === 429);
+  const row = await db.loginAttempt.findUnique({ where: { key: "email:kabwe@parallax.local" } });
+  check("the count is stored in the database (survives a restart)", row?.count === 9 && row.resetAt > new Date(), JSON.stringify(row));
+  for (let i = 0; i < 3; i++) await attempt("copperbelt@parallax.local", "not-the-password", "10.9.0.3");
+  check("a good sign-in after a few mistakes goes through", (await attempt("copperbelt@parallax.local", PASSWORD, "10.9.0.3")) === 200);
+  check("…and clears that email's count", (await db.loginAttempt.findUnique({ where: { key: "email:copperbelt@parallax.local" } })) === null);
+  const fromOneAddress: number[] = [];
+  for (let i = 0; i < 31; i++) fromOneAddress.push(await attempt(`guess${i}@parallax.local`, "not-the-password", "10.9.0.9"));
+  check("one address is blocked after 30 tries across emails", fromOneAddress[29] === 401 && fromOneAddress[30] === 429, fromOneAddress.slice(28).join(","));
+  check("other addresses are not affected", (await attempt("zpi@parallax.local", PASSWORD, "10.9.0.10")) === 200);
 }

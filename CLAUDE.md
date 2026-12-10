@@ -151,7 +151,7 @@ public/guide/             Guide screenshots (made by scripts/guide-shots.ts; do 
 
 ## Domain model
 
-- **Platform tables** (no tenant): `Organization` (the business: kind, name, town, listed, defaultPaymentTerms/creditDays, status ACTIVE|SUSPENDED|DELETED; licence, TPIN and bank fields, which the team role cannot SELECT), `User` (role = `ADMIN` or the org's kind, `orgId`, `mustChangePassword`, `sessionVersion`), `Subscription` (periodEnd, trialEndsAt, monthlyFee; paying kinds only), `Announcement` + `AnnouncementRead`, `PlatformAudit`, `DemoRequest`.
+- **Platform tables** (no tenant): `Organization` (the business: kind, name, town, listed, defaultPaymentTerms/creditDays, status ACTIVE|SUSPENDED|DELETED; licence, TPIN and bank fields, which the team role cannot SELECT), `User` (role = `ADMIN` or the org's kind, `orgId`, `mustChangePassword`, `sessionVersion`), `Subscription` (periodEnd, trialEndsAt, monthlyFee; paying kinds only), `Announcement` + `AnnouncementRead`, `PlatformAudit`, `DemoRequest`, `LoginAttempt` (sign-in counts per IP and email, `lib/rate-limit.ts`; no team access).
 - **`SubscriptionPayment`** carries `orgId` (in `OWNED`): a business reads its own rows through `t.db` (RLS, SELECT only); only `parallax_admin` writes, through `recordSubscriptionPayment()`. Fields for online payments (`source`, `status`, `provider`, `providerRef`) are ready; only `status: "PAID"` rows count.
 - **Tenant tables** carry `orgId` (also on child rows): `Category`, `Product` (`offered` = shown to connected buyers; `@@unique([orgId, sku])`), `Batch`, `StockIntake`, `StockTake(+Item)`, `Patient` (contact and health fields), `Prescription(+Item)`, `Sale(+Item)`, `AuditLog`, `Contact` (private counterparties), `Notification`, `ProductLink` (supplier item → my item).
 - **Shared trade tables** (exactly two parties): `TradeLink` (seller, buyer, PENDING|ACTIVE|DECLINED|ENDED, terms override), `TradeOrder` (+ `TradeOrderItem`, `TradeOrderEvent`, `TradePayment`). One side may be a private `Contact` (channel `OFFLINE`); the creating business then takes both sides' steps (`actsAs()`).
@@ -200,4 +200,4 @@ public/guide/             Guide screenshots (made by scripts/guide-shots.ts; do 
 
 ## Known issues
 
-Open work and limitations are listed in [docs/backlog.md](docs/backlog.md) (field encryption after the move to a server: a launch blocker, since the privacy page and guides already promise it; online payments, in-memory rate limit, clean-ups on page load). Update it when you finish or find something.
+Open work and limitations are listed in [docs/backlog.md](docs/backlog.md) (field encryption after the move to a server: a launch blocker, since the privacy page and guides already promise it; online payments, the proxy header the sign-in limit trusts, clean-ups on page load). Update it when you finish or find something.

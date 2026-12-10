@@ -180,6 +180,16 @@ model DemoRequest {
   @@index([createdAt])
 }
 
+/// Sign-in attempts per IP address or email in the current window (lib/rate-limit.ts). Kept in the
+/// database so every server shares the count and a restart doesn't reset it. Rows expire on their own.
+model LoginAttempt {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Tenant tables: every row carries orgId; row-level security limits each business
 // to its own rows (prisma/rls.sql). Access them only through lib/tenant.ts.

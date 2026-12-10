@@ -6,7 +6,7 @@ import { startSession } from "@/lib/auth";
 import { startPath } from "@/lib/capabilities";
 import { forOrg } from "@/lib/tenant";
 import { platformAudit } from "@/lib/audit";
-import { clientIp, tooMany } from "@/lib/rate-limit";
+import { clearAttempts, clientIp, tooMany } from "@/lib/rate-limit";
 
 const schema = z.object({
   email: z.string().email(),
@@ -21,7 +21,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Enter a valid email and password." }, { status: 400 });
   }
   const email = parsed.data.email.toLowerCase();
-  if (tooMany(`ip:${clientIp(request)}`, 30, WINDOW) || tooMany(`email:${email}`, 8, WINDOW)) {
+  // Both counts are taken (no short-circuit), so an address that is already blocked still counts
+  // against the email it tries.
+  const [ipBlocked, emailBlocked] = await Promise.all([
+    tooMany(`ip:${clientIp(request)}`, 30, WINDOW),
+    tooMany(`email:${email}`, 8, WINDOW),
+  ]);
+  if (ipBlocked || emailBlocked) {
     return NextResponse.json({ error: "Too many sign-in attempts. Wait 15 minutes and try again." }, { status: 429 });
   }
 
@@ -36,6 +42,7 @@ export async function POST(request: Request) {
   }
 
   await startSession(user);
+  await clearAttempts(`email:${email}`);
   await db.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   if (user.orgId) {
     const { db: orgDb } = forOrg(user.orgId);
