@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { LookupPicker, type Picked } from "@/components/search/LookupPicker";
+import { itemLabel } from "@/lib/utils";
 
 type CatalogItem = { id: string; name: string; genericName: string | null; form: string | null; strength: string | null; unit: string | null; manufacturer: string | null };
 
@@ -145,7 +146,7 @@ export function OrderBuilder({
                 return (
                   <li key={item.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                     <div>
-                      <p className="font-semibold">{[item.name, item.strength].filter(Boolean).join(" ")}</p>
+                      <p className="font-semibold">{itemLabel(item.name, item.strength)}</p>
                       <p className="text-xs text-ink/60">{[item.form, item.unit, item.manufacturer].filter(Boolean).join(" · ")}</p>
                     </div>
                     <button type="button" className="btn btn-ghost" disabled={added} onClick={() => addCatalog(item)}>
@@ -211,7 +212,7 @@ export function OrderBuilder({
           {lines.map((line) => (
             <li key={line.key} className="grid grid-cols-[1fr_90px_auto] items-center gap-2 py-2 text-sm">
               <span>
-                {[line.name, line.strength].filter(Boolean).join(" ")}
+                {itemLabel(line.name, line.strength)}
                 {line.unit ? <span className="text-xs text-ink/60"> · {line.unit}</span> : null}
               </span>
               <input

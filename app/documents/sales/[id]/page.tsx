@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { DocumentFrame } from "@/components/documents/DocumentFrame";
 import { InvoiceSheet } from "@/components/documents/InvoiceSheet";
 import { counterPaymentLabel } from "@/lib/counter";
+import { itemLabel } from "@/lib/utils";
 
 export default async function SaleInvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const t = await pageTenant("counter");
@@ -39,7 +40,7 @@ export default async function SaleInvoicePage({ params }: { params: Promise<{ id
         }}
         lines={sale.items.map((item) => ({
           id: item.id,
-          description: [item.product.name, item.product.strength].filter(Boolean).join(" "),
+          description: itemLabel(item.product.name, item.product.strength),
           sku: item.product.sku,
           quantity: item.quantity,
           unitPrice: item.unitPrice,

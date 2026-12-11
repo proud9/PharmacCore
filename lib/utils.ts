@@ -20,6 +20,17 @@ export function ref(prefix: string) {
   return `${prefix}-${stamp}-${rand}`;
 }
 
+/**
+ * An item's name with its strength, e.g. "Paracetamol 500 mg". The strength is left out when the
+ * name already has it ("Metformin 500 mg tablets" + "500mg"), ignoring case and spaces.
+ */
+export function itemLabel(name: string, strength?: string | null) {
+  const s = strength?.trim();
+  if (!s) return name;
+  const squash = (text: string) => text.toLowerCase().replace(/\s+/g, "");
+  return squash(name).includes(squash(s)) ? name : `${name} ${s}`;
+}
+
 export function stockOf(batches: { quantity: number }[]) {
   return batches.reduce((sum, batch) => sum + batch.quantity, 0);
 }

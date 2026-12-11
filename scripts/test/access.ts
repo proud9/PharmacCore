@@ -7,7 +7,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import type { PrismaClient } from "@prisma/client";
-import { Client, ROOT, check, runScript, section, signedIn } from "./harness";
+import { Client, ROOT, check, runScript, section, signedIn, visibleText } from "./harness";
+import { itemLabel } from "../../lib/utils";
 
 const PASSWORD = "Parallax2026!";
 
@@ -170,6 +171,21 @@ export async function accessSuite(base: string, db: PrismaClient, env: NodeJS.Pr
     }
   }
   check("no page, route or helper reads tenant tables without the business set", offenders.length === 0, offenders.join("; "));
+
+  section("Item names show their strength once");
+  check("strength added when the name lacks it", itemLabel("Paracetamol", "500 mg") === "Paracetamol 500 mg");
+  check("…and left out when the name has it (case and spaces ignored)", itemLabel("Metformin 500 mg tablets", "500MG") === "Metformin 500 mg tablets");
+  check("…and nothing added when there is no strength", itemLabel("Gloves", null) === "Gloves" && itemLabel("Gloves", " ") === "Gloves");
+  const doubled = /(\d+(?:\.\d+)? ?(?:mg|ml|mcg|g))\s+(?:tablets?|capsules?|sachets?|syrup|suspension|injection|cream|drops)\s+\1\b/i;
+  for (const [label, client, url] of [
+    ["item list", kilmers, "/items"],
+    ["order", kilmers, `/orders/${toUth.id}`],
+    ["inquiry document", kilmers, `/documents/${toUth.id}/inquiry`],
+    ["delivery queue", central, "/inventory"],
+  ] as const) {
+    const text = visibleText((await client.page(url)).html);
+    check(`no doubled strength on the ${label}`, !doubled.test(text), doubled.exec(text)?.[0]);
+  }
 
   // Last on purpose: it blocks the Kabwe login for the rest of the window.
   section("Sign-in limit (kept in the database, shared by every server)");

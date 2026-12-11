@@ -6,7 +6,7 @@ import type { Tenant } from "@/lib/tenant";
 import { can } from "@/lib/capabilities";
 import { balanceOf, effectiveStatus, PAYMENT_METHOD_LABEL, plainStatus, statusLabel, statusTone, termsText, type Side } from "@/lib/trade";
 import { actsAs, dueDate, loadOrder, viewFor } from "@/lib/trade-server";
-import { money } from "@/lib/utils";
+import { itemLabel, money } from "@/lib/utils";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/Badge";
 import {
@@ -104,7 +104,7 @@ export async function OrderDetail({ t, id, expect }: { t: Tenant; id: string; ex
                   {order.items.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        {[item.name, item.strength].filter(Boolean).join(" ")}
+                        {itemLabel(item.name, item.strength)}
                         {item.unit ? <span className="text-xs text-ink/60"> · {item.unit}</span> : null}
                       </td>
                       <td>{item.quantity}</td>

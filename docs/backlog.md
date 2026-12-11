@@ -1,6 +1,6 @@
 # Backlog
 
-Open work left after the multi-business rebuild, guides and billing (26 Nov 2026). The trade report was done on 3 Dec 2026; field encryption was removed on 9 Dec 2026 and is planned for after the move to a server; the welcome steps after sign-up and the shared sign-in limit were done on 10 Dec 2026. Each item is
+Open work left after the multi-business rebuild, guides and billing (26 Nov 2026). The trade report was done on 3 Dec 2026; field encryption was removed on 9 Dec 2026 and is planned for after the move to a server; the welcome steps after sign-up, the shared sign-in limit and item labels (`itemLabel()`, strength shown once) were done on 10 Dec 2026. Each item is
 self-contained enough to start in a fresh session: read CLAUDE.md and DESIGN.md first. Nothing here
 is a known bug; the test suite (`npm test -- --build`) is green.
 
@@ -64,8 +64,3 @@ Planned in `docs/payment-integration.md`; needs a provider chosen and the user's
 - Real company contact details: `CONTACT` and `BILLING_DETAILS` in `lib/contact.ts` (placeholders show
   "to be added").
 - Legal review of `/terms` and `/privacy`, including against Zambia's Data Protection Act 2021.
-
-## Cosmetic
-
-- Demo data repeats the strength in some item names ("Metformin 500 mg tablets 500 mg") because the seed's
-  item names already include it. Either drop the strength from the seed names or from the line label.

@@ -8,7 +8,7 @@ import { IntakeQueue, type IntakeRow } from "@/components/inventory/IntakeQueue"
 import { expiryWindow } from "@/lib/inventory";
 import { purgeExpiredDeletions } from "@/lib/deletion";
 import { drugTypeOf } from "@/lib/stocksheet";
-import { stockOf } from "@/lib/utils";
+import { itemLabel, stockOf } from "@/lib/utils";
 import { Pagination } from "@/components/Pagination";
 import { paging, searchText, type ListParams } from "@/lib/paging";
 import type { Prisma } from "@prisma/client";
@@ -103,7 +103,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         }
       : {
           sku: "",
-          name: [intake.itemName, intake.itemStrength].filter(Boolean).join(" "),
+          name: itemLabel(intake.itemName, intake.itemStrength),
           categoryNo: null,
           type: drugTypeOf(false),
           unit: intake.itemUnit ?? "pack",

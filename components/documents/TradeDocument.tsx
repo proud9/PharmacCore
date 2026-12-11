@@ -3,6 +3,7 @@ import { CompanyMark } from "@/components/documents/CompanyMark";
 import { InvoiceSheet } from "@/components/documents/InvoiceSheet";
 import { documentTotals, zmw } from "@/lib/documents";
 import { statusLabel, termsText } from "@/lib/trade";
+import { itemLabel } from "@/lib/utils";
 
 /** A business (on Parallax, or a private contact) as printed on a document. */
 export type Party = {
@@ -97,7 +98,7 @@ export function Panel({ title, children }: { title: string; children: React.Reac
 }
 
 function describe(item: Line) {
-  return [item.name, item.strength].filter(Boolean).join(" ") + (item.unit ? ` (${item.unit})` : "");
+  return itemLabel(item.name, item.strength) + (item.unit ? ` (${item.unit})` : "");
 }
 
 /**

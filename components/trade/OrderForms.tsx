@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { usePost } from "@/components/usePost";
 import { LookupPicker, type Picked } from "@/components/search/LookupPicker";
 import { PAYMENT_METHODS, PAYMENT_METHOD_LABEL, PAYMENT_TERMS, PAYMENT_TERMS_LABEL } from "@/lib/trade";
-import { money } from "@/lib/utils";
+import { itemLabel, money } from "@/lib/utils";
 
 /** Order step forms. Each POSTs an action to /api/trade/orders/[id] and refreshes the page. */
 
@@ -22,7 +22,7 @@ export type FormLine = {
 };
 
 function lineLabel(line: FormLine) {
-  return [line.name, line.strength].filter(Boolean).join(" ") + (line.unit ? ` (${line.unit})` : "");
+  return itemLabel(line.name, line.strength) + (line.unit ? ` (${line.unit})` : "");
 }
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { usePost } from "@/components/usePost";
-import { money } from "@/lib/utils";
+import { itemLabel, money } from "@/lib/utils";
 
 export type CatalogRow = {
   id: string;
@@ -129,7 +129,7 @@ export function CatalogItemRow({ item, readOnly }: { item: CatalogRow; readOnly:
     <tr>
       <td className="font-mono text-xs">{item.sku}</td>
       <td>
-        {[item.name, item.strength].filter(Boolean).join(" ")}
+        {itemLabel(item.name, item.strength)}
         <span className="block text-xs text-ink/60">{[item.genericName, item.form].filter(Boolean).join(" · ")}</span>
       </td>
       <td>{item.unit}</td>
